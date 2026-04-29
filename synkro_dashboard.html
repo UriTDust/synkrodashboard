@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SYNKRO — TRACKER KPIs</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&family=Outfit:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050810;
+    --surface: #0c0f1a;
+    --surface2: #141826;
+    --border: rgba(255,255,255,0.06);
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --green: #00f5a0;
+    --orange: #ffb347;
+    --red: #ff4757;
+    --text: #e0e8ff;
+    --muted: #5a6480;
+    --sidebar-w: 220px;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Outfit', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 50% 40% at 0% 0%, rgba(0,212,255,0.05) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 30% at 100% 100%, rgba(255,107,53,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+  }
+
+  .sidebar-logo {
+    padding: 26px 22px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-tag {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    opacity: 0.75;
+    margin-bottom: 6px;
+  }
+
+  .logo-name {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: -1.5px;
+    line-height: 1;
+    background: linear-gradient(135deg, #e0e8ff 0%, var(--accent) 60%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 6px;
+  }
+
+  .logo-sub {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    line-height: 1.6;
+  }
+
+  .sidebar-stats {
+    padding: 13px 13px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .stat-pill {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-around;
+  }
+
+  .stat-pill-item { text-align: center; }
+
+  .stat-pill-val {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    display: block;
+    line-height: 1;
+    margin-bottom: 3px;
+  }
+
+  .stat-pill-label {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-family: var(--mono);
+  }
+
+  .sidebar-nav {
+    flex: 1;
+    padding: 20px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .nav-section-label {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 10px;
+    margin-bottom: 6px;
+  }
+
+  .tab {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.16s;
+    background: none;
+    border: 1px solid transparent;
+    width: 100%;
+    text-align: left;
+  }
+
+  .tab .icon { font-size: 13px; width: 18px; flex-shrink: 0; }
+  .tab:hover { background: var(--surface2); color: var(--text); }
+  .tab.active { background: rgba(0,212,255,0.08); color: var(--accent); border-color: rgba(0,212,255,0.18); }
+
+  .sidebar-footer {
+    padding: 14px 18px;
+    border-top: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 8px;
+    color: var(--muted);
+  }
+
+  /* ===== CONTENT ===== */
+  .content { margin-left: var(--sidebar-w); flex: 1; position: relative; z-index: 10; }
+  .content-inner { padding: 36px 40px; max-width: 1380px; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .page-header { margin-bottom: 26px; }
+  .page-title { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 4px; }
+  .page-sub { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 2px; }
+
+  /* KPI GRID */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px,1fr));
+    gap: 12px;
+    margin-bottom: 30px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 20px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent-color, var(--accent));
+    opacity: 0.75;
+  }
+
+  .kpi-label { font-family: var(--mono); font-size: 8px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 9px; }
+  .kpi-value { font-family: var(--mono); font-size: 26px; font-weight: 700; color: var(--accent-color, var(--accent)); line-height: 1; margin-bottom: 5px; }
+  .kpi-sub   { font-size: 10px; color: var(--muted); font-family: var(--mono); }
+
+  .kpi-progress-track { height: 3px; background: var(--surface2); border-radius: 2px; margin-top: 10px; overflow: hidden; }
+  .kpi-progress-fill  { height: 100%; border-radius: 2px; background: var(--accent-color, var(--accent)); }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 13px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* CHART */
+  .chart-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+
+  .chart-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .chart-title span { font-family: var(--mono); font-size: 8px; color: var(--muted); margin-left: 8px; }
+
+  .scale-badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 8px;
+    color: rgba(0,212,255,0.85);
+    background: rgba(0,212,255,0.07);
+    border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 5px;
+    padding: 3px 8px;
+    margin-bottom: 13px;
+  }
+
+  /* LOG BAR CHART */
+  .bar-chart { display: flex; flex-direction: column; gap: 5px; }
+
+  .bar-row { display: flex; align-items: center; gap: 10px; min-height: 24px; }
+
+  .bar-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    width: 100px;
+    flex-shrink: 0;
+    text-align: right;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 22px;
+    background: var(--surface2);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Log scale tick marks on track */
+  .bar-track::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent calc(33.33% - 1px),
+        rgba(255,255,255,0.04) calc(33.33% - 1px),
+        rgba(255,255,255,0.04) 33.33%,
+        transparent 33.33%,
+        transparent calc(66.66% - 1px),
+        rgba(255,255,255,0.04) calc(66.66% - 1px),
+        rgba(255,255,255,0.04) 66.66%
+      );
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 7px;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    white-space: nowrap;
+    min-width: 38px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .bar-fill.revenue { background: linear-gradient(90deg, rgba(0,212,255,0.1), rgba(0,212,255,0.32)); color: var(--accent); border: 1px solid rgba(0,212,255,0.22); }
+  .bar-fill.margin  { background: linear-gradient(90deg, rgba(0,245,160,0.08), rgba(0,245,160,0.28)); color: var(--green); border: 1px solid rgba(0,245,160,0.17); }
+  .bar-fill.expense { background: linear-gradient(90deg, rgba(255,71,87,0.08), rgba(255,71,87,0.26)); color: var(--red); border: 1px solid rgba(255,71,87,0.17); }
+  .bar-fill.warm    { background: linear-gradient(90deg, rgba(255,107,53,0.08), rgba(255,107,53,0.26)); color: var(--accent2); border: 1px solid rgba(255,107,53,0.17); }
+
+  /* RANKING */
+  .ranking-table { background: var(--surface); border: 1px solid var(--border); border-radius: 13px; overflow: hidden; margin-bottom: 22px; }
+
+  .ranking-header {
+    display: grid;
+    grid-template-columns: 42px 1fr repeat(5, 72px);
+    padding: 11px 17px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .ranking-header div { font-family: var(--mono); font-size: 8px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); text-align: center; }
+  .ranking-header div:nth-child(2) { text-align: left; }
+
+  .ranking-row {
+    display: grid;
+    grid-template-columns: 42px 1fr repeat(5, 72px);
+    padding: 10px 17px;
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    transition: background 0.14s;
+  }
+  .ranking-row:last-child { border-bottom: none; }
+  .ranking-row:hover { background: var(--surface2); }
+
+  .rank-badge { display: inline-flex; align-items: center; justify-content: center; width: 25px; height: 25px; border-radius: 7px; font-family: var(--mono); font-size: 10px; font-weight: 700; }
+  .rank-badge.gold   { background: rgba(255,215,0,0.1);   color:#ffd700; border:1px solid rgba(255,215,0,0.22); }
+  .rank-badge.silver { background: rgba(192,192,192,0.1); color:#c0c0c0; border:1px solid rgba(192,192,192,0.2); }
+  .rank-badge.bronze { background: rgba(205,127,50,0.1);  color:#cd7f32; border:1px solid rgba(205,127,50,0.2); }
+  .rank-badge.other  { background: var(--surface2); color:var(--muted); border:1px solid var(--border); }
+
+  .member-name { font-size: 12px; font-weight: 600; }
+
+  .stat-cell { font-family: var(--mono); font-size: 10px; text-align: center; padding: 3px 4px; border-radius: 5px; }
+  .stat-cell.good    { color:var(--green);  background:rgba(0,245,160,0.07); }
+  .stat-cell.neutral { color:var(--accent); background:rgba(0,212,255,0.07); }
+  .stat-cell.warn    { color:var(--orange); background:rgba(255,179,71,0.07); }
+  .stat-cell.bad     { color:var(--red);    background:rgba(255,71,87,0.07); }
+
+  /* PROJECTS */
+  .filter-bar { display:flex; gap:7px; margin-bottom:18px; flex-wrap:wrap; }
+  .filter-btn { padding:6px 13px; font-family:var(--mono); font-size:9px; letter-spacing:1.5px; text-transform:uppercase; background:var(--surface); border:1px solid var(--border); border-radius:7px; color:var(--muted); cursor:pointer; transition:all 0.16s; }
+  .filter-btn:hover { color:var(--text); border-color:rgba(255,255,255,0.13); }
+  .filter-btn.active { background:rgba(0,212,255,0.07); border-color:var(--accent); color:var(--accent); }
+
+  .projects-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px; }
+
+  .project-card { background:var(--surface); border:1px solid var(--border); border-radius:13px; padding:17px; transition:transform 0.17s,border-color 0.17s; animation:fadeUp 0.3s ease-out both; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:translateY(0);} }
+  .project-card:hover { transform:translateY(-2px); border-color:rgba(255,255,255,0.1); }
+
+  .project-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:7px; }
+  .project-name { font-size:12px; font-weight:700; flex:1; padding-right:7px; }
+
+  .status-dot { width:7px; height:7px; border-radius:50%; margin-top:3px; flex-shrink:0; }
+  .status-dot.activo   { background:var(--green);  box-shadow:0 0 5px var(--green); }
+  .status-dot.neutro   { background:var(--orange); }
+  .status-dot.negativo { background:var(--red); }
+
+  .status-label { display:inline-block; font-family:var(--mono); font-size:8px; letter-spacing:1.5px; text-transform:uppercase; padding:2px 7px; border-radius:4px; margin-bottom:10px; }
+  .status-label.activo   { color:var(--green);  background:rgba(0,245,160,0.07); }
+  .status-label.neutro   { color:var(--orange); background:rgba(255,179,71,0.07); }
+  .status-label.negativo { color:var(--red);    background:rgba(255,71,87,0.07); }
+
+  .project-stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .pstat-label { font-family:var(--mono); font-size:8px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+  .pstat-val   { font-family:var(--mono); font-size:13px; font-weight:700; }
+
+  /* FINANCE */
+  .fin-summary { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:26px; }
+  .fin-card { background:var(--surface); border:1px solid var(--border); border-radius:13px; padding:22px 18px; position:relative; overflow:hidden; }
+  .fin-card::before { content:''; position:absolute; top:0;left:0;right:0; height:2px; }
+  .fin-card.ing::before { background:var(--accent); }
+  .fin-card.gas::before { background:var(--red); }
+  .fin-card.ben::before { background:var(--green); }
+  .fin-amount { font-family:var(--mono); font-size:22px; font-weight:700; margin-bottom:4px; }
+  .fin-amount.pos     { color:var(--accent); }
+  .fin-amount.neg     { color:var(--red); }
+  .fin-amount.neutral { color:var(--green); }
+  .fin-label { font-size:11px; color:var(--muted); }
+
+  /* DUAL GRID */
+  .dual-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px; }
+  @media(max-width:900px){ .dual-grid{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+
+<!-- ===== SIDEBAR ===== -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-tag">Team Company · LEINN · Madrid</div>
+    <div class="logo-name">SYNKRO</div>
+    <div class="logo-sub">TRACKER KPIs<br>CURSO 2024/25 · Mar 2026</div>
+  </div>
+
+  <div class="sidebar-stats">
+    <div class="stat-pill">
+      <div class="stat-pill-item">
+        <span class="stat-pill-val">17</span>
+        <span class="stat-pill-label">Socios</span>
+      </div>
+      <div class="stat-pill-item">
+        <span class="stat-pill-val" style="color:var(--green)">23</span>
+        <span class="stat-pill-label">Proyectos</span>
+      </div>
+    </div>
+    <div class="stat-pill">
+      <div class="stat-pill-item">
+        <span class="stat-pill-val" style="color:var(--accent2);font-size:13px">780k€</span>
+        <span class="stat-pill-label">Facturación</span>
+      </div>
+      <div class="stat-pill-item">
+        <span class="stat-pill-val" style="color:var(--green);font-size:13px">183k€</span>
+        <span class="stat-pill-label">Beneficio</span>
+      </div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Navegación</div>
+    <button class="tab active" onclick="showSection('overview',this)">
+      <span class="icon">◈</span> Overview
+    </button>
+    <button class="tab" onclick="showSection('ranking',this)">
+      <span class="icon">⬡</span> Ranking
+    </button>
+    <button class="tab" onclick="showSection('proyectos',this)">
+      <span class="icon">◧</span> Proyectos
+    </button>
+    <button class="tab" onclick="showSection('finanzas',this)">
+      <span class="icon">◈</span> Finanzas
+    </button>
+    <button class="tab" onclick="showSection('aprendizaje',this)">
+      <span class="icon">⬡</span> Aprendizaje
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">© 2025 SYNKRO Team Company</div>
+</aside>
+
+<!-- ===== CONTENT ===== -->
+<div class="content">
+<div class="content-inner">
+
+  <!-- OVERVIEW -->
+  <section class="section active" id="overview">
+    <div class="page-header">
+      <div class="page-title">Overview General</div>
+      <div class="page-sub">RESUMEN · KPIs GLOBALES · CORTE MARZO 2026</div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--accent-color:var(--accent)">
+        <div class="kpi-label">Facturación Total</div>
+        <div class="kpi-value">780k€</div>
+        <div class="kpi-sub">Sin IVA · todos los proyectos</div>
+        <div class="kpi-progress-track"><div class="kpi-progress-fill" style="width:78%"></div></div>
+      </div>
+      <div class="kpi-card" style="--accent-color:var(--green)">
+        <div class="kpi-label">Beneficio Neto</div>
+        <div class="kpi-value" style="color:var(--green)">183k€</div>
+        <div class="kpi-sub">Margen ~23.5%</div>
+        <div class="kpi-progress-track"><div class="kpi-progress-fill" style="width:23%;background:var(--green)"></div></div>
+      </div>
+      <div class="kpi-card" style="--accent-color:var(--accent2)">
+        <div class="kpi-label">LPs Totales</div>
+        <div class="kpi-value" style="color:var(--accent2)">132</div>
+        <div class="kpi-sub">204 meta · 64.7%</div>
+        <div class="kpi-progress-track"><div class="kpi-progress-fill" style="width:64.7%;background:var(--accent2)"></div></div>
+      </div>
+      <div class="kpi-card" style="--accent-color:#a78bfa">
+        <div class="kpi-label">OBVs Totales</div>
+        <div class="kpi-value" style="color:#a78bfa">1098</div>
+        <div class="kpi-sub">1700 meta · 64.6%</div>
+        <div class="kpi-progress-track"><div class="kpi-progress-fill" style="width:64.6%;background:#a78bfa"></div></div>
+      </div>
+      <div class="kpi-card" style="--accent-color:#06d6a0">
+        <div class="kpi-label">BPs Totales</div>
+        <div class="kpi-value" style="color:#06d6a0">487</div>
+        <div class="kpi-sub">748 meta · 65.1%</div>
+        <div class="kpi-progress-track"><div class="kpi-progress-fill" style="width:65.1%;background:#06d6a0"></div></div>
+      </div>
+      <div class="kpi-card" style="--accent-color:#ffd166">
+        <div class="kpi-label">CPs Totales</div>
+        <div class="kpi-value" style="color:#ffd166">547</div>
+        <div class="kpi-sub">680 meta · 80.4%</div>
+        <div class="kpi-progress-track"><div class="kpi-progress-fill" style="width:80.4%;background:#ffd166"></div></div>
+      </div>
+    </div>
+
+    <p class="section-title">TODOS LOS PROYECTOS — FACTURACIÓN</p>
+    <div class="chart-section">
+      <div class="chart-title">Ingresos por proyecto — todos <span>ESCALA LOGARÍTMICA</span></div>
+      <div class="bar-chart" id="top-projects-chart"></div>
+    </div>
+
+    <div class="dual-grid">
+      <div class="chart-section">
+        <div class="chart-title">Facturación por socio — todos <span>ESCALA LOGARÍTMICA</span></div>
+        <div class="bar-chart" id="top-members-chart"></div>
+      </div>
+      <div class="chart-section">
+        <div class="chart-title">Beneficio por socio — todos <span>ESCALA LOGARÍTMICA</span></div>
+        <div class="bar-chart" id="margin-chart"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RANKING -->
+  <section class="section" id="ranking">
+    <div class="page-header">
+      <div class="page-title">Ranking de Socios</div>
+      <div class="page-sub">SCORE COMPUESTO · LP + OBV + BP + CP</div>
+    </div>
+
+    <div class="ranking-table">
+      <div class="ranking-header">
+        <div>#</div>
+        <div>MIEMBRO</div>
+        <div>LPs</div>
+        <div>OBVs</div>
+        <div>BPs</div>
+        <div>CPs</div>
+        <div>SCORE</div>
+      </div>
+      <div id="ranking-rows"></div>
+    </div>
+
+    <p class="section-title">PROGRESO LP POR SOCIO</p>
+    <div class="chart-section">
+      <div class="chart-title">LPs completados vs Meta 12 <span>POR SOCIO · ESCALA LINEAL</span></div>
+      <div class="bar-chart" id="lp-efficiency-chart"></div>
+    </div>
+  </section>
+
+  <!-- PROYECTOS -->
+  <section class="section" id="proyectos">
+    <div class="page-header">
+      <div class="page-title">Portfolio de Proyectos</div>
+      <div class="page-sub">TODOS LOS PROYECTOS · FACTURACIÓN Y BENEFICIO</div>
+    </div>
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="filterProjects('all',this)">TODOS</button>
+      <button class="filter-btn" onclick="filterProjects('activo',this)">🟢 POSITIVOS</button>
+      <button class="filter-btn" onclick="filterProjects('neutro',this)">🟡 NEUTROS</button>
+      <button class="filter-btn" onclick="filterProjects('negativo',this)">🔴 NEGATIVOS</button>
+    </div>
+    <div class="projects-grid" id="projects-grid"></div>
+  </section>
+
+  <!-- FINANZAS -->
+  <section class="section" id="finanzas">
+    <div class="page-header">
+      <div class="page-title">Finanzas</div>
+      <div class="page-sub">RESUMEN FINANCIERO GLOBAL · SIN IVA</div>
+    </div>
+
+    <div class="fin-summary">
+      <div class="fin-card ing">
+        <div class="fin-amount pos">780.651€</div>
+        <div class="fin-label">Ingresos Totales (sin IVA)</div>
+      </div>
+      <div class="fin-card gas">
+        <div class="fin-amount neg">-597.429€</div>
+        <div class="fin-label">Gastos Totales (sin IVA)</div>
+      </div>
+      <div class="fin-card ben">
+        <div class="fin-amount neutral">183.222€</div>
+        <div class="fin-label">Beneficio Neto (sin IVA)</div>
+      </div>
+    </div>
+
+    <div class="dual-grid">
+      <div class="chart-section">
+        <div class="chart-title">Beneficio por proyecto — todos <span>ESCALA LOGARÍTMICA</span></div>
+        <div class="bar-chart" id="margin-project-chart"></div>
+      </div>
+      <div class="chart-section">
+        <div class="chart-title">Facturación por proyecto — todos <span>ESCALA LOGARÍTMICA</span></div>
+        <div class="bar-chart" id="ingvsgasto-chart"></div>
+      </div>
+    </div>
+
+    <p class="section-title">FACTURACIÓN POR SOCIO — TODOS</p>
+    <div class="chart-section">
+      <div class="chart-title">€ facturados por socio (comunes + individuales) <span>ESCALA LOGARÍTMICA</span></div>
+      <div class="bar-chart" id="member-fact-chart"></div>
+    </div>
+  </section>
+
+  <!-- APRENDIZAJE -->
+  <section class="section" id="aprendizaje">
+    <div class="page-header">
+      <div class="page-title">Aprendizaje</div>
+      <div class="page-sub">KPIs LP · OBV · BP · CP POR SOCIO</div>
+    </div>
+
+    <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(155px,1fr))">
+      <div class="kpi-card" style="--accent-color:var(--accent2)">
+        <div class="kpi-label">LPs Totales</div>
+        <div class="kpi-value" style="color:var(--accent2)">132</div>
+        <div class="kpi-sub">204 meta · 64.7%</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:#a78bfa">
+        <div class="kpi-label">OBVs Totales</div>
+        <div class="kpi-value" style="color:#a78bfa">1098</div>
+        <div class="kpi-sub">1700 meta · 64.6%</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:#06d6a0">
+        <div class="kpi-label">BPs Leídos</div>
+        <div class="kpi-value" style="color:#06d6a0">487</div>
+        <div class="kpi-sub">748 meta · 65.1%</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:#ffd166">
+        <div class="kpi-label">CPs Logrados</div>
+        <div class="kpi-value" style="color:#ffd166">547</div>
+        <div class="kpi-sub">680 meta · 80.4%</div>
+      </div>
+    </div>
+
+    <div class="dual-grid">
+      <div>
+        <p class="section-title">LPs POR SOCIO</p>
+        <div class="chart-section">
+          <div class="bar-chart" id="lp-chart"></div>
+        </div>
+      </div>
+      <div>
+        <p class="section-title">OBVs POR SOCIO</p>
+        <div class="chart-section">
+          <div class="bar-chart" id="obv-chart"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dual-grid">
+      <div>
+        <p class="section-title">BPs POR SOCIO</p>
+        <div class="chart-section">
+          <div class="bar-chart" id="bp-chart"></div>
+        </div>
+      </div>
+      <div>
+        <p class="section-title">CPs POR SOCIO</p>
+        <div class="chart-section">
+          <div class="bar-chart" id="cp-chart"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+</div>
+
+<script>
+// ======= DATA =======
+// Facturación total por socio = comunes (45.920€ cada uno, principalmente Cheesecake) + individual
+const MEMBERS = [
+  { name: 'GUILLERMO',  lps:  6, obvs: 32, bps: 12, cps: 12, fact: 49111.89, ben: 11683.77 },
+  { name: 'AMAIA',      lps: 10, obvs: 84, bps: 36, cps: 32, fact: 49579.54, ben: 13831.37 },
+  { name: 'ALESSANDRA', lps:  9, obvs: 84, bps: 34, cps: 44, fact: 47255.79, ben: 11641.06 },
+  { name: 'ADRIÁN',     lps:  7, obvs: 49, bps: 31, cps: 23, fact: 48168.33, ben: 11711.37 },
+  { name: 'NICOLÁS',    lps:  4, obvs: 36, bps: 22, cps: 22, fact: 50905.87, ben: 12465.10 },
+  { name: 'CARLOS',     lps:  7, obvs: 60, bps: 22, cps: 29, fact: 46354.60, ben: 10934.65 },
+  { name: 'ALEJANDRO',  lps:  8, obvs: 80, bps: 24, cps: 35, fact: 52835.83, ben: 12753.72 },
+  { name: 'LEO',        lps:  6, obvs: 50, bps: 25, cps: 25, fact: 51567.03, ben: 12603.29 },
+  { name: 'MAURICIO',   lps:  8, obvs: 80, bps: 22, cps: 40, fact: 51046.11, ben: 13881.66 },
+  { name: 'MAURO',      lps:  6, obvs: 47, bps: 21, cps: 21, fact: 402747.07, ben: 90487.01 },
+  { name: 'MARIO',      lps:  7, obvs: 65, bps: 25, cps: 25, fact: 49111.89, ben: 11683.77 },
+  { name: 'VÍCTOR',     lps:  9, obvs: 90, bps: 30, cps: 50, fact: 408359.19, ben: 90211.59 },
+  { name: 'IRENE',      lps:  9, obvs: 88, bps: 27, cps: 38, fact: 48018.66, ben: 12217.22 },
+  { name: 'DAVID',      lps:  7, obvs: 27, bps: 23, cps: 23, fact: 55871.43, ben: 13250.12 },
+  { name: 'DIEGO',      lps:  7, obvs: 62, bps: 22, cps: 22, fact: 50453.28, ben: 11972.38 },
+  { name: 'ROSA',       lps:  8, obvs: 77, bps: 37, cps: 46, fact: 49326.20, ben: 12820.19 },
+  { name: 'SARA',       lps: 10, obvs: 67, bps: 28, cps: 40, fact: 50588.39, ben: 12295.52 },
+];
+
+const LP_KPI=12, OBV_KPI=100, BP_KPI=44, CP_KPI=40;
+MEMBERS.forEach(m => {
+  m.score = ((m.lps/LP_KPI) + (m.obvs/OBV_KPI) + (m.bps/BP_KPI) + Math.min(1,m.cps/CP_KPI)) / 4;
+});
+
+// TODOS los proyectos incluyendo Cheesecake
+const PROJECTS = [
+  { name: 'CHEESECAKE',      fact: 698086.08, ben: 153679.49 },
+  { name: 'DISTRIBUCIÓN',    fact:  20291.62, ben:   1830.87 },
+  { name: 'WeMerch',         fact:  18994.17, ben:   6265.39 },
+  { name: 'MEET&CARS',       fact:  14772.79, ben:   3925.07 },
+  { name: 'BRAVA',           fact:   8722.88, ben:   8681.14 },
+  { name: 'BRUMA',           fact:   8044.00, ben:   3250.47 },
+  { name: 'MERENGUE',        fact:   5049.25, ben:  -1648.16 },
+  { name: 'MILKIES',         fact:   4023.59, ben:   2056.95 },
+  { name: 'SYNKRONIGHTS',    fact:   3295.40, ben:   2226.90 },
+  { name: 'SUDADERAS',       fact:   1396.69, ben:     83.25 },
+  { name: 'FOREST',          fact:   1322.31, ben:    276.36 },
+  { name: 'LUXEKEY',         fact:    619.83, ben:    556.13 },
+  { name: 'TALLERES',        fact:    429.09, ben:     60.09 },
+  { name: 'PADEL',           fact:    394.55, ben:     71.79 },
+  { name: 'SOUVENIRS MAL.',  fact:    319.08, ben:   -880.89 },
+  { name: 'HOST',            fact:    210.00, ben:    210.00 },
+  { name: 'SHOOTING',        fact:     48.00, ben:     48.00 },
+  { name: '20CLUB',          fact:     40.42, ben:    -15.23 },
+  { name: 'AUTOLEGACY',      fact:     17.04, ben:     17.04 },
+  { name: 'MERCADO MAL.',    fact:      0.00, ben:   -578.77 },
+  { name: 'NEBULOSA',        fact:      0.00, ben:   -150.81 },
+  { name: 'SYNKRO (común)',  fact:      0.00, ben:  -5571.00 },
+  { name: 'WeMerch(Pollo)',  fact:      0.00, ben:  -5774.67 },
+];
+
+// ======= HELPERS =======
+function fmt(n) {
+  const a = Math.abs(n);
+  if (a >= 100000) return (n/1000).toFixed(0)+'k€';
+  if (a >= 10000)  return (n/1000).toFixed(1)+'k€';
+  if (a >= 1000)   return (n/1000).toFixed(1)+'k€';
+  return n.toFixed(0)+'€';
+}
+
+// Log scale: maps value logarithmically to 0–100% width
+// min = smallest non-zero value in dataset, max = largest
+function logPct(value, minVal, maxVal) {
+  if (value <= 0) return 2; // tiny sliver for zero/negative
+  const logMin = Math.log10(Math.max(minVal, 1));
+  const logMax = Math.log10(Math.max(maxVal, 1));
+  const logVal = Math.log10(Math.max(value, 1));
+  if (logMax === logMin) return 100;
+  return Math.max(4, Math.min(100, ((logVal - logMin) / (logMax - logMin)) * 96 + 4));
+}
+
+function makeLogBar(label, value, minVal, maxVal, cssClass) {
+  const p = logPct(Math.abs(value), minVal, maxVal);
+  return `<div class="bar-row">
+    <span class="bar-label">${label}</span>
+    <div class="bar-track">
+      <div class="bar-fill ${cssClass}" style="width:${p}%">${fmt(value)}</div>
+    </div>
+  </div>`;
+}
+
+function makeLinearBar(label, value, maxVal, cssClass) {
+  const p = Math.max(2, Math.min(100, (value / maxVal) * 100));
+  return `<div class="bar-row">
+    <span class="bar-label">${label}</span>
+    <div class="bar-track">
+      <div class="bar-fill ${cssClass}" style="width:${p}%">${value}</div>
+    </div>
+  </div>`;
+}
+
+// ======= RENDER =======
+
+// All projects by fact (log scale, all shown)
+const projSortFact = [...PROJECTS].filter(p=>p.fact>0).sort((a,b)=>b.fact-a.fact);
+const projFactMin = Math.min(...projSortFact.map(p=>p.fact));
+const projFactMax = projSortFact[0].fact;
+document.getElementById('top-projects-chart').innerHTML =
+  projSortFact.map(p => makeLogBar(p.name, p.fact, projFactMin, projFactMax, 'revenue')).join('');
+
+// All members by fact (log scale)
+const mSortFact = [...MEMBERS].sort((a,b)=>b.fact-a.fact);
+const mFactMin = Math.min(...mSortFact.map(m=>m.fact));
+const mFactMax = mSortFact[0].fact;
+document.getElementById('top-members-chart').innerHTML =
+  mSortFact.map(m => makeLogBar(m.name, m.fact, mFactMin, mFactMax, 'revenue')).join('');
+
+// All members by benefit (log scale)
+const mSortBen = [...MEMBERS].sort((a,b)=>b.ben-a.ben);
+const mBenMin = Math.min(...mSortBen.map(m=>m.ben));
+const mBenMax = mSortBen[0].ben;
+document.getElementById('margin-chart').innerHTML =
+  mSortBen.map(m => makeLogBar(m.name, m.ben, mBenMin, mBenMax, 'margin')).join('');
+
+// Finance: all project benefit (log, positive only sorted by ben)
+const allProjBen = [...PROJECTS].sort((a,b)=>b.ben-a.ben);
+const benPosVals = allProjBen.filter(p=>p.ben>0).map(p=>p.ben);
+const benMin = benPosVals.length ? Math.min(...benPosVals) : 1;
+const benMax = benPosVals.length ? Math.max(...benPosVals) : 1;
+document.getElementById('margin-project-chart').innerHTML =
+  allProjBen.map(p => {
+    if (p.ben > 0) return makeLogBar(p.name, p.ben, benMin, benMax, 'margin');
+    return `<div class="bar-row">
+      <span class="bar-label">${p.name}</span>
+      <div class="bar-track"><div class="bar-fill expense" style="width:${Math.min(80,Math.abs(p.ben)/benMax*30+5)}%">${fmt(p.ben)}</div></div>
+    </div>`;
+  }).join('');
+
+// Finance: all project fact (log)
+const projFactAll = [...PROJECTS].filter(p=>p.fact>0).sort((a,b)=>b.fact-a.fact);
+document.getElementById('ingvsgasto-chart').innerHTML =
+  projFactAll.map(p => makeLogBar(p.name, p.fact, projFactMin, projFactMax, 'revenue')).join('');
+
+// Finance: all members fact (log)
+document.getElementById('member-fact-chart').innerHTML =
+  mSortFact.map(m => makeLogBar(m.name, m.fact, mFactMin, mFactMax, 'revenue')).join('');
+
+// Learning: linear scale (these are small numbers, no outlier problem)
+document.getElementById('lp-chart').innerHTML =
+  [...MEMBERS].sort((a,b)=>b.lps-a.lps).map(m => makeLinearBar(m.name, m.lps, LP_KPI, 'revenue')).join('');
+
+document.getElementById('obv-chart').innerHTML =
+  [...MEMBERS].sort((a,b)=>b.obvs-a.obvs).map(m =>
+    makeLinearBar(m.name, m.obvs, OBV_KPI, m.obvs>=80?'margin':m.obvs>=50?'revenue':'warm')).join('');
+
+document.getElementById('bp-chart').innerHTML =
+  [...MEMBERS].sort((a,b)=>b.bps-a.bps).map(m => makeLinearBar(m.name, m.bps, BP_KPI, 'warm')).join('');
+
+document.getElementById('cp-chart').innerHTML =
+  [...MEMBERS].sort((a,b)=>b.cps-a.cps).map(m =>
+    makeLinearBar(m.name, m.cps, CP_KPI, m.cps>=CP_KPI?'margin':m.cps>=28?'revenue':'warm')).join('');
+
+// LP efficiency
+document.getElementById('lp-efficiency-chart').innerHTML =
+  [...MEMBERS].sort((a,b)=>b.lps-a.lps).map(m =>
+    makeLinearBar(m.name, m.lps, LP_KPI, m.lps>=10?'margin':m.lps>=7?'revenue':'warm')).join('');
+
+// ======= RANKING =======
+function badge(i) {
+  const cls = i===0?'gold':i===1?'silver':i===2?'bronze':'other';
+  return `<span class="rank-badge ${cls}">${i+1}</span>`;
+}
+function sc(v){ return v>=0.80?'good':v>=0.60?'neutral':v>=0.45?'warn':'bad'; }
+
+document.getElementById('ranking-rows').innerHTML =
+  [...MEMBERS].sort((a,b)=>b.score-a.score).map((m,i)=>{
+    const lP=(m.lps/LP_KPI*100).toFixed(0);
+    const oP=(m.obvs/OBV_KPI*100).toFixed(0);
+    const bP=(m.bps/BP_KPI*100).toFixed(0);
+    const cP=Math.min(150,(m.cps/CP_KPI*100)).toFixed(0);
+    return `<div class="ranking-row">
+      <div>${badge(i)}</div>
+      <div class="member-name">${m.name}</div>
+      <div class="stat-cell ${lP>=80?'good':lP>=58?'warn':'bad'}">${m.lps}/${LP_KPI}</div>
+      <div class="stat-cell ${oP>=80?'good':oP>=58?'warn':'bad'}">${m.obvs}/${OBV_KPI}</div>
+      <div class="stat-cell ${bP>=80?'good':bP>=58?'warn':'bad'}">${m.bps}/${BP_KPI}</div>
+      <div class="stat-cell ${cP>=100?'good':cP>=70?'warn':'bad'}">${m.cps}/${CP_KPI}</div>
+      <div class="stat-cell ${sc(m.score)}">${(m.score*100).toFixed(1)}%</div>
+    </div>`;
+  }).join('');
+
+// ======= PROJECTS GRID =======
+function getStatus(p){ return p.ben>400?'activo':p.ben>=0?'neutro':'negativo'; }
+
+function renderProjects(filter) {
+  const list = filter==='all'?PROJECTS:PROJECTS.filter(p=>getStatus(p)===filter);
+  const labels={activo:'POSITIVO',neutro:'NEUTRO',negativo:'NEGATIVO'};
+  document.getElementById('projects-grid').innerHTML = list.map((p,i)=>{
+    const st=getStatus(p);
+    return `<div class="project-card" style="animation-delay:${i*0.03}s">
+      <div class="project-header">
+        <span class="project-name">${p.name}</span>
+        <div class="status-dot ${st}"></div>
+      </div>
+      <span class="status-label ${st}">${labels[st]}</span>
+      <div class="project-stats">
+        <div>
+          <div class="pstat-label">Facturación</div>
+          <div class="pstat-val" style="color:${p.fact>0?'var(--text)':'var(--muted)'}">${fmt(p.fact)}</div>
+        </div>
+        <div>
+          <div class="pstat-label">Beneficio</div>
+          <div class="pstat-val" style="color:${p.ben>=0?'var(--green)':'var(--red)'}">${p.ben>=0?'+':''}${fmt(p.ben)}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+renderProjects('all');
+
+function filterProjects(filter,btn){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderProjects(filter);
+}
+
+function showSection(id,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
